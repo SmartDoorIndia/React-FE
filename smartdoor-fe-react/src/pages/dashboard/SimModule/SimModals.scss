@@ -65,6 +65,23 @@
     }
 }
 
+// Attach / Replace SIM and Detach SIM buttons in table action cells: kept side by side on one
+// line, and the button text never breaks ("Detach" / "SIM" on two lines).
+// Use a <div>, never a <span>: the global ".action span" rule (ListingDatatable.scss and others)
+// turns every span in an action cell into a 26px icon box, which stacks the buttons.
+.simActionButtons {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    vertical-align: middle;
+
+    .btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+}
+
 .simApprovalChecking {
     display: flex;
     flex-direction: column;

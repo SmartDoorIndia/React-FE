@@ -2648,6 +2648,11 @@ export const replaceSim = async data => {
   return response;
 }
 
+export const detachSim = async data => {
+  const response = await mainApiService("detachSim", data);
+  return response;
+}
+
 export const getDeviceHistory = async data => {
   const response = await mainApiService("getDeviceHistory", data);
   return response;

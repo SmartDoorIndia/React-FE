@@ -28,6 +28,7 @@ import { connect } from "react-redux";
 import SearchInput from "../../../../shared/Inputs/SearchInput/SearchInput";
 import { provideAuth } from "../../../../common/helpers/Auth";
 import ReplaceSimModal from "../../SimModule/ReplaceSimModal";
+import DetachSimModal from "../../SimModule/DetachSimModal";
 
 const CameraDashboard = (props) => {
    const { allCitiesWithId, getAllCityWithId, cameraList, getCameraDashboardList } = props;
@@ -74,6 +75,8 @@ const CameraDashboard = (props) => {
    const [showImageModal, setShowImageModal] = useState(false);
    // camera row whose SIM is being attached / replaced; null keeps the modal closed
    const [simCamera, setSimCamera] = useState(null);
+   // camera row whose SIM is being detached; null keeps the modal closed
+   const [detachSimCamera, setDetachSimCamera] = useState(null);
 
    const tableRef = useRef();
    const history = useHistory();
@@ -337,7 +340,8 @@ const CameraDashboard = (props) => {
          name: "Action",
          sortable: false,
          center: true,
-         minWidth: "440px",
+         // wide enough for Mark as + Delete + Replace SIM + Detach SIM on one line
+         minWidth: "540px",
          // the row's camera type is renamed so it doesn't hide the cameraType filter used below
          cell: ({ cameraDeviceId, status, propertyId, kitId, uuId, cameraType: rowCameraType, simCardId, iccid, simProvider }) => (
             <div className="action">
@@ -421,23 +425,44 @@ const CameraDashboard = (props) => {
                         }} />{" "}
                      </>
                   ) : null}
-                  {CONSTANTS_STATUS.simCameraTypes.includes(rowCameraType) ? (
+                  {CONSTANTS_STATUS.simCameraTypes.includes(rowCameraType) || simCardId ? (
                      <>
                         &nbsp;&nbsp;
-                        <Buttons
-                           name={simCardId ? "Replace SIM" : "Attach SIM"}
-                           size="xSmall"
-                           onClick={() =>
-                              setSimCamera({
-                                 cameraDeviceId,
-                                 uuId,
-                                 cameraType: rowCameraType,
-                                 simCardId,
-                                 iccid,
-                                 simProvider,
-                              })
-                           }
-                        />
+                        {/* Attach / Replace SIM and Detach SIM stay together on one line */}
+                        <div className="simActionButtons">
+                           {CONSTANTS_STATUS.simCameraTypes.includes(rowCameraType) ? (
+                              <Buttons
+                                 name={simCardId ? "Replace SIM" : "Attach SIM"}
+                                 size="xSmall"
+                                 onClick={() =>
+                                    setSimCamera({
+                                       cameraDeviceId,
+                                       uuId,
+                                       cameraType: rowCameraType,
+                                       simCardId,
+                                       iccid,
+                                       simProvider,
+                                    })
+                                 }
+                              />
+                           ) : null}
+                           {simCardId ? (
+                              <Buttons
+                                 name="Detach SIM"
+                                 size="xSmall"
+                                 onClick={() =>
+                                    setDetachSimCamera({
+                                       simCardId,
+                                       iccid,
+                                       simProvider,
+                                       cameraDeviceId,
+                                       uuId,
+                                       cameraType: rowCameraType,
+                                    })
+                                 }
+                              />
+                           ) : null}
+                        </div>
                      </>
                   ) : null}
                </div>
@@ -1457,6 +1482,14 @@ const CameraDashboard = (props) => {
             onHide={() => setSimCamera(null)}
             onReplaced={() => {
                setSimCamera(null);
+               reloadCameraList();
+            }}
+         />
+         <DetachSimModal
+            sim={detachSimCamera}
+            onHide={() => setDetachSimCamera(null)}
+            onDetached={() => {
+               setDetachSimCamera(null);
                reloadCameraList();
             }}
          />

@@ -23,6 +23,7 @@ import ConfirmationModal from "../../../shared/Modal/ConfirmationModal/Confirmat
 import SearchIcon from "../../../assets/svg/Search.svg";
 import SimUploadModal from "./SimUploadModal";
 import SimUploadLogModal from "./SimUploadLogModal";
+import DetachSimModal from "./DetachSimModal";
 import "./SimDashboard.scss";
 
 // smartlockservice rejects pageSize above 100
@@ -126,6 +127,8 @@ const SimDashboard = () => {
    const [showUploadModal, setShowUploadModal] = useState(false);
    const [showUploadLog, setShowUploadLog] = useState(false);
    const [showResetConfirm, setShowResetConfirm] = useState(false);
+   // SIM row being detached from its camera; null keeps the modal closed
+   const [detachSim, setDetachSim] = useState(null);
    // the table keeps its own sort arrow, so it is remounted when the sort is reset
    const [tableKey, setTableKey] = useState(0);
 
@@ -333,6 +336,33 @@ const SimDashboard = () => {
          minWidth: "180px",
          cell: ({ lastSyncedDate }) => cellText(lastSyncedDate ? formateDateTime(lastSyncedDate) : null),
       },
+      {
+         name: "Action",
+         center: true,
+         minWidth: "130px",
+         // only a SIM that sits in a camera (deleted cameras included) can be detached
+         cell: ({ simCardId, iccid, provider, simStatus, cameraDeviceId, cameraUuId, cameraType }) =>
+            simStatus === "IN_USE" && cameraDeviceId ? (
+               <div className="simActionButtons">
+                  <Buttons
+                     name="Detach SIM"
+                     size="xSmall"
+                     onClick={() =>
+                        setDetachSim({
+                           simCardId,
+                           iccid,
+                           simProvider: provider,
+                           cameraDeviceId,
+                           uuId: cameraUuId,
+                           cameraType,
+                        })
+                     }
+                  />
+               </div>
+            ) : (
+               <Text size="Small" color="secondryColor" text="-" />
+            ),
+      },
    ];
 
    return (
@@ -489,6 +519,15 @@ const SimDashboard = () => {
             onUploaded={() => setQuery((current) => ({ ...current }))}
          />
          <SimUploadLogModal show={showUploadLog} onHide={() => setShowUploadLog(false)} />
+         <DetachSimModal
+            sim={detachSim}
+            onHide={() => setDetachSim(null)}
+            onDetached={() => {
+               setDetachSim(null);
+               // reload the page and counts: the SIM is now Ready to use
+               setQuery((current) => ({ ...current }));
+            }}
+         />
          <ConfirmationModal
             show={showResetConfirm}
             title="Clear the search, all filters and sorting?"

@@ -3971,6 +3971,18 @@ export const ApiJson = {
     showResultMessage: false,
     showErrorMessage: false,
   },
+  // takes a SIM out of its camera (also deleted / uninstalled ones) so it becomes Ready to use
+  detachSim: {
+    url: "smartlock/sim/detachSim",
+    method: "POST",
+    data: {},
+    headers: {
+      Accept: "*/*",
+      "Content-Type": "application/json",
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
   getDeviceHistory: {
     url: "smartlock/smartlock/getDeviceHistory/:propertyId/:deviceType",
     method: "GET",

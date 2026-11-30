@@ -36,6 +36,7 @@ import VisitMedia from "../VisitRecordings/VisitMedia";
 import IntrusionMedia from "../Intrusions/IntrusionMedia";
 import CONSTANTS_STATUS from "../../../../common/helpers/ConstantsStatus";
 import ReplaceSimModal from "../../SimModule/ReplaceSimModal";
+import DetachSimModal from "../../SimModule/DetachSimModal";
 
 // Keep action buttons on one line; Windows fonts are wider than macOS ones.
 const ACTION_CELL_STYLE = { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: "10px" };
@@ -137,6 +138,8 @@ const PropertyDevice = (props) => {
    const [cameraData, setCameraData] = useState([]);
    // camera whose SIM is being attached / replaced; null keeps the modal closed
    const [simCamera, setSimCamera] = useState(null);
+   // camera whose SIM is being detached; null keeps the modal closed
+   const [detachSimCamera, setDetachSimCamera] = useState(null);
    const [showEditCameraData, setShowEditCameraData] = useState(false);
    const [selectedCameraData, setselectedCameraData] = useState({});
    const [addCameraFlag, setAddCameraFlag] = useState(false);
@@ -593,7 +596,8 @@ const PropertyDevice = (props) => {
          name: "Action",
          sortable: false,
          center: true,
-         minWidth: "440px",
+         // wide enough for View Data + Replace SIM + Detach SIM + Return to Inventory on one line
+         minWidth: "560px",
          cell: ({ uuId, cameraDeviceId, kitId, propertyId, type, deleted, simCardId, iccid, simProvider }) => (
             <div className="action">
                <Buttons
@@ -606,19 +610,37 @@ const PropertyDevice = (props) => {
                      showCameraData(uuId);
                   }}
                />
-               {CONSTANTS_STATUS.simCameraTypes.includes(type) && !deleted ? (
+               {(CONSTANTS_STATUS.simCameraTypes.includes(type) && !deleted) || simCardId ? (
                   <>
                      &nbsp;&nbsp;
-                     <Buttons
-                        name={simCardId ? "Replace SIM" : "Attach SIM"}
-                        varient="primary"
-                        size="xSmall"
-                        color="white"
-                        className="mt-2 mb-2"
-                        onClick={() =>
-                           setSimCamera({ cameraDeviceId, uuId, cameraType: type, simCardId, iccid, simProvider })
-                        }
-                     />
+                     {/* Attach / Replace SIM and Detach SIM stay together on one line */}
+                     <div className="simActionButtons">
+                        {CONSTANTS_STATUS.simCameraTypes.includes(type) && !deleted ? (
+                           <Buttons
+                              name={simCardId ? "Replace SIM" : "Attach SIM"}
+                              varient="primary"
+                              size="xSmall"
+                              color="white"
+                              className="mt-2 mb-2"
+                              onClick={() =>
+                                 setSimCamera({ cameraDeviceId, uuId, cameraType: type, simCardId, iccid, simProvider })
+                              }
+                           />
+                        ) : null}
+                        {/* shown for deleted cameras too: detaching is how their SIM is freed */}
+                        {simCardId ? (
+                           <Buttons
+                              name="Detach SIM"
+                              varient="primary"
+                              size="xSmall"
+                              color="white"
+                              className="mt-2 mb-2"
+                              onClick={() =>
+                                 setDetachSimCamera({ simCardId, iccid, simProvider, cameraDeviceId, uuId, cameraType: type })
+                              }
+                           />
+                        ) : null}
+                     </div>
                   </>
                ) : null}
                {kitId === null ?
@@ -1564,6 +1586,14 @@ const PropertyDevice = (props) => {
             onHide={() => setSimCamera(null)}
             onReplaced={() => {
                setSimCamera(null);
+               _getCameraDevice(propertyId);
+            }}
+         />
+         <DetachSimModal
+            sim={detachSimCamera}
+            onHide={() => setDetachSimCamera(null)}
+            onDetached={() => {
+               setDetachSimCamera(null);
                _getCameraDevice(propertyId);
             }}
          />
