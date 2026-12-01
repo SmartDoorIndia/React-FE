@@ -177,13 +177,22 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
                            onClick={handleClose}
                         />
                         <Buttons
+                           name="Skip & Approve"
+                           varient="primary"
+                           size="Small"
+                           color="white"
+                           type="button"
+                           // disabled={Boolean(attachingId) || camerasWithSim < cameras.length}
+                           onClick={() => onApprove(true)} // skip: true
+                        /> &nbsp;&nbsp;
+                        <Buttons
                            name="Approve"
                            varient="primary"
                            size="Small"
                            color="white"
                            type="button"
                            disabled={Boolean(attachingId) || camerasWithSim < cameras.length}
-                           onClick={() => onApprove()}
+                           onClick={() => onApprove(false)} // skip: false
                         />
                      </div>
                   </div>

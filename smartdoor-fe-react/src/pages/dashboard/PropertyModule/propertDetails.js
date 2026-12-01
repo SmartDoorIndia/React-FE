@@ -908,9 +908,9 @@ const PropertyDetails = (props) => {
       }
    };
 
-   const handleApproveProperty = () => {
+   const handleApproveProperty = (skipFlag) => {
       if (propertyData.smartdoorPropertyId) {
-         approveProperty({ propertyId: propertyData.smartdoorPropertyId })
+         approveProperty({ propertyId: propertyData.smartdoorPropertyId, skipFlag: skipFlag })
             .then((response) => {
                if (response.data && response.status === 200) {
                   _getPropertyDetails();
@@ -981,7 +981,7 @@ const PropertyDetails = (props) => {
       if (propertyData.miscellaneousDetails?.smartLockProperty === true) {
          setSimCheckPropertyId(propertyData.smartdoorPropertyId);
       } else {
-         handleApproveProperty();
+         handleApproveProperty(true);
       }
    };
 
@@ -3317,9 +3317,9 @@ const PropertyDetails = (props) => {
          <SimApprovalCheckModal
             propertyId={simCheckPropertyId}
             onCancel={() => setSimCheckPropertyId(null)}
-            onApprove={() => {
+            onApprove={(skipFlag) => {
                setSimCheckPropertyId(null);
-               handleApproveProperty();
+               handleApproveProperty(skipFlag);
             }}
          />
       </>

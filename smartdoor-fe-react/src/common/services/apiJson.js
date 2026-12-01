@@ -952,7 +952,7 @@ export const ApiJson = {
   },
 
   approveProperty: {
-    url: '/admin/execution/approveProperty/:propertyId',
+    url: '/admin/execution/approveProperty/:propertyId/:skipFlag',
     method: 'PUT',
     data: {},
     headers: {
