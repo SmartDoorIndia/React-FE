@@ -31,9 +31,8 @@ const SimPicker = ({ provider, onProviderChange, sim, onSimChange, disabled, exc
       const timer = setTimeout(() => {
          getSimList({
             providers: [provider],
+            // SIMs in no camera, whatever their provider status (ACTIVE, SUSPENDED, AVAILABLE, ...)
             simStatus: "READY_TO_USE",
-            // only SIMs the backend allows to go into a camera (active, not in a camera)
-            availableToAttach: true,
             searchText: searchText.trim() || null,
             orderByParam: "ICCID",
             orderBy: "ASC",
