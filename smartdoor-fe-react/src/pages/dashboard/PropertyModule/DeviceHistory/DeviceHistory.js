@@ -152,6 +152,19 @@ const DeviceHistory = (props) => {
             ),
             id: 5
         },
+        {
+            name: "Is Deleted?",
+            selector: ((row) => row.isDeleted),
+            sortable: false,
+            center: false,
+            maxWidth: "150px",
+            cell: ({ isDeleted }) => (
+                <ToolTip position="top" style={{ width: '100%' }} name={isDeleted ? "YES" : "NO"}>
+                    <Text size="Small" color="secondryColor elipsis-text" text={isDeleted ? "YES" : "NO"} />
+                </ToolTip>
+            ),
+            id: 5
+        },
         // {
         //     name: "Battery",
         //     selector: ((row) => row.battery),
