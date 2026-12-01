@@ -54,7 +54,7 @@ const DeletedProperties = (props) => {
    const [p_location, setp_Location] = useState(data.length !== 0 ? deletedPropertyData?.data?.location : "");
    const [locationsData, setLocationsData] = useState([]);
    const [zipCode, setzipCode] = useState("");
-
+   const [loanAccNo, setLoanAccNo] = React.useState(data.length !== 0 ? deletedPropertyData?.data?.loanAccNo : "");
    //state: for managing the status filter.
    const statusArr = CONSTANTS_STATUS.propertyStatusArr;
    const [statusSelected, setStatusSelected] = useState(data.length !== 0 ? deletedPropertyData?.data?.propertyStatus : "");
@@ -78,13 +78,13 @@ const DeletedProperties = (props) => {
    const [defaultSort, setDefaultSort] = useState(data.length !== 0 ? deletedPropertyData?.data?.defaultSort : false);
    const [defaultSortId, setDefaultSortId] = useState(data.length !== 0 ? deletedPropertyData?.data?.defaultSortId : 'propertyId');
    const [defaultSortFieldId, setDefaultSortFieldId] = useState(() => {
-      if(deletedPropertyData?.data?.defaultSortId === 'propertyId') {
+      if (deletedPropertyData?.data?.defaultSortId === 'propertyId') {
          return 1
       }
       else {
          return 2
       }
-      });
+   });
 
    const columns = [
       {
@@ -92,13 +92,13 @@ const DeletedProperties = (props) => {
          selector: "propertyId",
          sortable: true,
          center: true,
-         style: {padding: '0%'},
+         style: { padding: '0%' },
          cell: ({ propertyId }) => (
             <ToolTip position="top" style={{ width: '100%' }} name={propertyId}>
-              <Text size="Small" color="secondryColor elipsis-text" text={propertyId} />
+               <Text size="Small" color="secondryColor elipsis-text" text={propertyId} />
             </ToolTip>
-          ),
-          id:1
+         ),
+         id: 1
       },
       {
          name: "Added On",
@@ -108,7 +108,7 @@ const DeletedProperties = (props) => {
          maxWidth: "120px",
          style: { padding: "0 !important" },
          cell: ({ postedDate }) => <span>{`${formateDate(postedDate)}` || ""}</span>,
-         id:2
+         id: 2
       },
       {
          name: "Owner",
@@ -214,20 +214,20 @@ const DeletedProperties = (props) => {
       if ((fromDate === null && toDate === null) || (fromDate === '' && toDate === '')) {
          // Both dates are null or empty, so it's considered valid
          return true;
-     } else if (fromDate !== null && toDate !== null && fromDate !== '' && toDate !== '') {
+      } else if (fromDate !== null && toDate !== null && fromDate !== '' && toDate !== '') {
          // Both dates are set and not empty, check if start date is less than end date
          if (new Date(fromDate) > new Date(toDate)) {
-             showErrorToast("Start date should be less than end date");
-             return false;
+            showErrorToast("Start date should be less than end date");
+            return false;
          } else {
-             // Start date is less than end date, valid
-             return true;
+            // Start date is less than end date, valid
+            return true;
          }
-     } else {
+      } else {
          // Either one of the dates is empty
          showErrorToast("Please enter start date and end date or set both empty");
          return false;
-     }
+      }
    }
    const [currentPage, setCurrentPage] = useState(data.length !== 0 ? deletedPropertyData?.data?.currentPage : 1);
    const [rowsPerPage, setRowsPerPage] = useState(data.length !== 0 ? deletedPropertyData?.data?.rowsPerPage : 8);
@@ -265,6 +265,7 @@ const DeletedProperties = (props) => {
             propertyStatus: statusSelected,
             toDate: toDate,
             pState: p_state,
+            loanAccNo: loanAccNo,
             defaultSort: defaultSort, defaultSortId: defaultSortId, defaultSortFieldId: defaultSortFieldId
          });
       } else {
@@ -284,6 +285,7 @@ const DeletedProperties = (props) => {
             propertyStatus: statusSelected,
             toDate: toDate,
             pState: p_state,
+            loanAccNo: loanAccNo,
             defaultSort: defaultSort, defaultSortId: defaultSortId, defaultSortFieldId: defaultSortFieldId
          });
       }
@@ -320,6 +322,7 @@ const DeletedProperties = (props) => {
             propertyStatus: statusSelected,
             toDate: toDate,
             pState: p_state,
+            loanAccNo: loanAccNo,
             defaultSort: !defaultSort, defaultSortId: defaultSortId, defaultSortFieldId: defaultSortFieldId
          });
       } else {
@@ -339,6 +342,7 @@ const DeletedProperties = (props) => {
             propertyStatus: statusSelected,
             toDate: toDate,
             pState: p_state,
+            loanAccNo: loanAccNo,
             defaultSort: !defaultSort, defaultSortId: defaultSortId, defaultSortFieldId: defaultSortFieldId
          });
       }
@@ -378,6 +382,7 @@ const DeletedProperties = (props) => {
             fromDate: fromDate,
             toDate: toDate,
             pState: p_state,
+            loanAccNo: loanAccNo,
             defaultSort: defaultSort, defaultSortId: defaultSortId, defaultSortFieldId: defaultSortFieldId
          });
       }
@@ -455,11 +460,29 @@ const DeletedProperties = (props) => {
             onFilter={(e) => setPropertyIdText(e.target.value)}
             onClear={() => handleClear}
             filterText={propertyIdText}
-            // showSearch={true}
-            // margin={70}
+         // showSearch={true}
+         // margin={70}
          />
       );
    }, [propertyIdText, resetPaginationToggle]);
+
+   const LANBox = React.useMemo(() => {
+      const handleClear = () => {
+         if (filterText) {
+            setResetPaginationToggle(!resetPaginationToggle);
+            setLoanAccNo("");
+         }
+      };
+
+      return (
+         <SearchInput
+            onFilter={(e) => setLoanAccNo(e.target.value)}
+            onClear={() => handleClear}
+            filterText={loanAccNo}
+            placeholder="Loan acc. No."
+         />
+      );
+   }, [loanAccNo, resetPaginationToggle]);
 
    let filteredItems = [];
 
@@ -554,19 +577,19 @@ const DeletedProperties = (props) => {
       let defaultSortFlag = !defaultSort
       const sorted = [...filteredItems].sort((a, b) => {
          if (selectorVal === 'propertyId') {
-             setDefaultSortFieldId(1);
-             return (defaultSortFlag ? 1 : -1) * (a[selectorVal] - b[selectorVal]);
+            setDefaultSortFieldId(1);
+            return (defaultSortFlag ? 1 : -1) * (a[selectorVal] - b[selectorVal]);
          } else if (selectorVal === 'postedDate') {
-             setDefaultSortFieldId(2);
-             const dateA = new Date(a[selectorVal]);
-             const dateB = new Date(b[selectorVal]);
-             return (defaultSortFlag ? 1 : -1) * (dateA - dateB);
+            setDefaultSortFieldId(2);
+            const dateA = new Date(a[selectorVal]);
+            const dateB = new Date(b[selectorVal]);
+            return (defaultSortFlag ? 1 : -1) * (dateA - dateB);
          }
-     });
-      
+      });
+
       dispatch({
          type: Actions.DELETED_PROPERTY_DATA_SUCCESS,
-         data: { propertyData: [...sorted], records: recordSize, currentPage: currentPage, rowsPerPage: rowsPerPage, searchStr: filterText, propertyId: propertyIdText, city: p_city, location: p_location, smartLockProperty: typeSelected, propertyStatus: statusSelected, fromDate: fromDate, toDate: toDate,  defaultSort: defaultSortFlag, defaultSortId: defaultSortId }
+         data: { propertyData: [...sorted], records: recordSize, currentPage: currentPage, rowsPerPage: rowsPerPage, searchStr: filterText, propertyId: propertyIdText, city: p_city, location: p_location, smartLockProperty: typeSelected, propertyStatus: statusSelected, fromDate: fromDate, toDate: toDate, loanAccNo: loanAccNo, defaultSort: defaultSortFlag, defaultSortId: defaultSortId }
       });
       // showData();
    };
@@ -746,6 +769,10 @@ const DeletedProperties = (props) => {
                         }}
                      />
                   </Form.Group>
+                  <div className="filterField">
+                     {/* <label className="filterLabel">Loan Acc. No.</label> */}
+                     {LANBox}
+                  </div>
                   <div className="ml-3">
                      <Buttons
                         name="Search"
@@ -780,6 +807,7 @@ const DeletedProperties = (props) => {
                               fromDate: fromDate,
                               toDate: toDate,
                               pState: p_state,
+                              loanAccNo: loanAccNo,
                               defaultSort: defaultSort, defaultSortId: defaultSortId, defaultSortFieldId: defaultSortFieldId
                            });
                         }}

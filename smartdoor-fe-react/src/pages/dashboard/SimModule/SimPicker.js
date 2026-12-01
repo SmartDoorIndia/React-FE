@@ -97,7 +97,8 @@ const SimPicker = ({ provider, onProviderChange, sim, onSimChange, disabled, exc
             noOptionsText={searchText ? "No free SIM matches this ICCID" : "No free SIMs for this provider"}
             renderOption={(props, option) => (
                <li {...props} key={option.simCardId}>
-                  <span className="simPickerIccid">{option.iccid}</span>
+                  <span className="simPickerIccid">{option.iccid}</span> &nbsp;&nbsp;
+                  <span className="simPickerIccid" >({option?.provider})</span>
                   <span className={`simPickerStatus ${option.providerStatus === "ACTIVE" ? "active" : ""}`}>
                      {option.providerStatus || "-"}
                   </span>
