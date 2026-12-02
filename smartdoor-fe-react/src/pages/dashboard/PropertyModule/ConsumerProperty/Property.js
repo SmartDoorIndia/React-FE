@@ -241,6 +241,16 @@ const PropertyModule = (props) => {
          </> : '-'}
          </span>,
       },
+      {
+         name: "LAN",
+         sortable: false,
+         center: true,
+         minWidth: "120px",
+         style: { padding: "0 !important" },
+         cell: ({ loanAccountNumber }) => 
+         <span>{loanAccountNumber || "-"}
+         </span>,
+      },
       // {
       //    name: "Assets",
       //    selector: (row) => row.propertyId,

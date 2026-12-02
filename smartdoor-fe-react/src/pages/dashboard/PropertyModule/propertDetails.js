@@ -960,7 +960,9 @@ const PropertyDetails = (props) => {
                         defaultSortFieldId: allPropertyData?.data?.defaultSortFieldId,
                      }).then((response) => {
                         // console.log(response);
-                        PropertyList = response.data.resourceData;
+                        if(response?.status === 200) {
+                           PropertyList = response.data.resourceData;
+                        }
                      });
                   }
                   handleSortedData(false);
@@ -3320,6 +3322,10 @@ const PropertyDetails = (props) => {
             onApprove={(skipFlag) => {
                setSimCheckPropertyId(null);
                handleApproveProperty(skipFlag);
+            }}
+            onSkipApprove={(skipFlag) => {
+               setSimCheckPropertyId(null);
+               handleApproveProperty(skipFlag)
             }}
          />
       </>

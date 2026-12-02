@@ -15,7 +15,7 @@ import "./SimModals.scss";
  * When they all have one, onApprove is called straight away; otherwise the admin attaches the
  * missing SIMs here (provider, then SIM) and approves from this modal. propertyId null = closed.
  */
-const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
+const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove, onSkipApprove }) => {
    const [checking, setChecking] = useState(false);
    const [cameras, setCameras] = useState([]);
    // { [cameraDeviceId]: { provider, sim } } for cameras still without a SIM
@@ -24,7 +24,7 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
    // the parent passes new callbacks on every render; reading them through a ref keeps the
    // camera check from re-running each time
    const callbacks = useRef();
-   callbacks.current = { onCancel, onApprove };
+   callbacks.current = { onCancel, onApprove, onSkipApprove };
 
    useEffect(() => {
       if (!propertyId) return undefined;
@@ -38,14 +38,19 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
          // 404 means the property has no cameras, so there is nothing to check
          if (response?.status !== 200 && response?.status !== 404) {
             showErrorToast(response?.data?.message || "Could not check the property's cameras, please try again.");
-            callbacks.current.onCancel();
+            // leave the modal open so the admin can still skip & approve or cancel
             return;
          }
          const simCameras = (response.status === 200 ? response.data?.resourceData || [] : []).filter(
             (camera) => CONSTANTS_STATUS.simCameraTypes.includes(camera.type) && !camera.deleted
          );
+         // no camera needing a SIM: the modal explains this and offers Skip & Approve / Cancel
+         if (simCameras.length === 0) {
+            setCameras([]);
+            return;
+         }
          if (simCameras.every((camera) => camera.simCardId)) {
-            callbacks.current.onApprove();
+            callbacks.current.onApprove(false);
             return;
          }
          setCameras(simCameras);
@@ -86,6 +91,7 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
       if (!attachingId) onCancel();
    };
 
+   const noCameras = cameras.length === 0;
    const camerasWithSim = cameras.filter((camera) => camera.simCardId).length;
    // a SIM picked or attached for one camera must not be offered for another
    const usedSimCardIds = [
@@ -97,7 +103,7 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
       <Modal show={Boolean(propertyId)} onHide={handleClose} centered size="lg" backdrop="static">
          <Modal.Header closeButton={!attachingId}>
             <Modal.Title style={{ fontSize: "18px", fontWeight: 600 }}>
-               {checking ? "Checking camera SIMs" : "Attach SIMs before approval"}
+               {checking ? "Checking camera SIMs" : noCameras ? "No cameras attached" : "Attach SIMs before approval"}
             </Modal.Title>
          </Modal.Header>
          <Modal.Body>
@@ -112,7 +118,11 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
                      size="Small"
                      color="secondryColor"
                      className="d-block mb-3"
-                     text="Every 4G / PIR camera of a Smart Door property needs a SIM before the property can be approved. Pick a provider, then a SIM, for each camera below."
+                     text={
+                        noCameras
+                           ? "No cameras are attached to this property. You can skip the SIM check and approve the property, or cancel."
+                           : "Every 4G / PIR camera of a Smart Door property needs a SIM before the property can be approved. Pick a provider, then a SIM, for each camera below."
+                     }
                   />
                   {cameras.map((camera) => {
                      const pick = picks[camera.cameraDeviceId] || {};
@@ -163,7 +173,7 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
                         size="Small"
                         fontWeight="bold"
                         color="secondryColor"
-                        text={`${camerasWithSim} of ${cameras.length} cameras have a SIM`}
+                        text={noCameras ? "No cameras attached" : `${camerasWithSim} of ${cameras.length} cameras have a SIM`}
                      />
                      <div className="d-flex">
                         <Buttons
@@ -182,8 +192,8 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
                            size="Small"
                            color="white"
                            type="button"
-                           // disabled={Boolean(attachingId) || camerasWithSim < cameras.length}
-                           onClick={() => onApprove(true)} // skip: true
+                           disabled={Boolean(attachingId)}
+                           onClick={() => (onSkipApprove ? onSkipApprove(true) : onApprove(true))} // skip: true
                         /> &nbsp;&nbsp;
                         <Buttons
                            name="Approve"
@@ -191,7 +201,7 @@ const SimApprovalCheckModal = ({ propertyId, onCancel, onApprove }) => {
                            size="Small"
                            color="white"
                            type="button"
-                           disabled={Boolean(attachingId) || camerasWithSim < cameras.length}
+                           disabled={Boolean(attachingId) || noCameras || camerasWithSim < cameras.length}
                            onClick={() => onApprove(false)} // skip: false
                         />
                      </div>
