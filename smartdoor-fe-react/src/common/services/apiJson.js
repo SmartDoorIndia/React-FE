@@ -963,6 +963,32 @@ export const ApiJson = {
     showErrorMessage: false,
   },
 
+  // GET latest installation verification (installer GPS pin + building photo); resourceData is null when there is none
+  getInstallationVerification: {
+    url: '/admin/execution/installationVerification/:propertyId',
+    method: 'GET',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  // PUT body { status: 'APPROVED' | 'REJECTED', rejectReason } - rejectReason required when rejecting
+  reviewInstallationVerification: {
+    url: '/admin/execution/installationVerification/:id/review',
+    method: 'PUT',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
   disableSociety: {
     url: '/admin/society/disableSociety/:societyId',
     method: 'PUT',

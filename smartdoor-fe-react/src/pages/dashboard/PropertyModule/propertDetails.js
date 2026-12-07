@@ -66,6 +66,7 @@ import coinsIcon from "../../../assets/images/coinStack.png";
 import SimApprovalCheckModal from "../SimModule/SimApprovalCheckModal";
 import DeviceHistory from "./DeviceHistory/DeviceHistory";
 import OwnershipHistory from "./PropertyTransfer/OwnershipHistory";
+import InstallationVerificationCard from "./InstallationVerificationCard";
 import './propertDetails.scss';
 
 const PropertyDetails = (props) => {
@@ -1775,6 +1776,22 @@ const PropertyDetails = (props) => {
                               </div>
                            </div>
                         </div>
+                     </Col>
+                  </Row>
+
+                  <Row>
+                     <Col md={12}>
+                        <InstallationVerificationCard
+                           propertyId={propertyData.smartdoorPropertyId || propertyId}
+                           canReview={
+                              (userData.roleName === "SUPER ADMIN" ||
+                                 userData.roleName === "SALES ADMIN" ||
+                                 userData.roleName === "INSTALLATION ADMIN") &&
+                              propertyData?.miscellaneousDetails?.deleted === false
+                           }
+                           showEmptyNote={propertyData?.miscellaneousDetails?.smartLockProperty === true}
+                           onReviewed={_getPropertyDetails}
+                        />
                      </Col>
                   </Row>
 

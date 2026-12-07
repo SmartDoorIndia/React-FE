@@ -666,6 +666,26 @@ export const approveProperty = async (data) => {
   return response;
 };
 
+// data: { propertyId } - resourceData is the latest installation verification, or null if there is none
+export const getInstallationVerification = async (data) => {
+  const response = await mainApiService('getInstallationVerification', data);
+  return response;
+};
+
+// data: { id, status: 'APPROVED' | 'REJECTED', rejectReason }
+export const reviewInstallationVerification = async (data) => {
+  const response = await mainApiService('reviewInstallationVerification', {
+    id: data?.id,
+    status: data?.status,
+    rejectReason: data?.rejectReason,
+  });
+
+  if (response.data && response.data.status === 200) showSuccessToast(response.data.customMessage);
+  else if (response.data && response.data.error) showErrorToast(response.data.message);
+  else showErrorToast('Unexpected error. Please try again later');
+  return response;
+};
+
 // Action to Get Property City
 export const getPropertyCity = (data) => async (dispatch) => {
   const response = await mainApiService('getPropertyCity', data);
