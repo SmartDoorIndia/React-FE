@@ -211,7 +211,8 @@ const Nav = () => {
                         </>
                      )}
                   {/* Property Transfer: Admin (role 3) and Super Admin (role 16) only */}
-                  {isTransferAdmin(userData) && (
+                  {(userData.roleName === "SUPER ADMIN" ||
+                     userData.roleName === "INSTALLATION ADMIN") && (
                      <Link
                         to="/admin/transfer-property"
                         className={`nav-link ${

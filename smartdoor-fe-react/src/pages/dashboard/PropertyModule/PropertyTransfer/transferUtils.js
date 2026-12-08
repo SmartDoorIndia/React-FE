@@ -3,7 +3,7 @@
 // Shared helpers for the Property Transfer screens.
 
 // Backend role ids (EnumUtils.RoleMaster): ADMIN = 3, SUPER_ADMIN = 16.
-const TRANSFER_ROLE_IDS = [3, 16];
+const TRANSFER_ROLE_IDS = [3, 7, 16];
 
 // Only Admin / Super Admin may use the transfer APIs. Anyone else gets a 401, and mainApiService
 // logs the user out on any 401, so screens must not call these APIs for other roles.

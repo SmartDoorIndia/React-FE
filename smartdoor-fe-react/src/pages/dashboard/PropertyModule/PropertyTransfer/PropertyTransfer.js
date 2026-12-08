@@ -32,7 +32,7 @@ const PropertyTransfer = () => {
    if (!isTransferAdmin(userData)) {
       return (
          <div className="tableBox property-transfer-page">
-            <Text size="regular" color="secondryColor" text="Only Admin and Super Admin users can transfer properties." />
+            <Text size="regular" color="secondryColor" text="Only Admin, Super Admin and Installation Admin users can transfer properties." />
          </div>
       );
    }
