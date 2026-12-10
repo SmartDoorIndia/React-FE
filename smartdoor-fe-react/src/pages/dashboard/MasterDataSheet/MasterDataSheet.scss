@@ -1,0 +1,160 @@
+@import '../../../scss/modules/variables.scss';
+
+// same box as the device dashboards' .tableBox, set here so it doesn't depend on
+// their stylesheets having been loaded first
+.masterDataSheet {
+    overflow-x: hidden;
+    margin-top: 30px;
+    background-color: $white;
+    @include border;
+    border-radius: 4px;
+
+    .tableHeading {
+        padding: 12px;
+        border-bottom: 1px solid $lightBorder;
+    }
+
+    // every control in the bar is 32px tall (the MUI corporate select gets the same in MasterDataSheet.js)
+    .mdsFilters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+
+        .form-control {
+            height: 32px !important;
+            background: $lightgray;
+            border: 1px solid #ced4da;
+            border-radius: 4px !important;
+            font-size: $xSmall !important;
+            font-weight: $smbold;
+            color: #495057;
+            box-shadow: none;
+        }
+
+        .mdsSearch {
+            position: relative;
+            width: 280px;
+
+            img {
+                position: absolute;
+                left: 10px;
+                top: 50%;
+                width: 14px;
+                transform: translateY(-50%);
+                pointer-events: none;
+            }
+
+            .form-control {
+                padding-left: 32px;
+            }
+        }
+
+        .mdsDate {
+            width: 140px;
+        }
+
+        .mdsDurationLabel {
+            font-size: $xSmall;
+            font-weight: $smbold;
+            color: $secondry-color;
+        }
+
+        .btn {
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
+    }
+}
+
+// download CSV modal (portalled outside .masterDataSheet)
+.mdsDownloadInfo {
+    padding: 10px 12px;
+    background: $lightgray;
+    border-radius: 4px;
+    font-size: $xSmall;
+    color: $secondry-color;
+
+    .mdsDownloadRow {
+        display: flex;
+        padding: 4px 0;
+    }
+
+    .mdsDownloadLabel {
+        width: 120px;
+        flex-shrink: 0;
+        color: $gray;
+    }
+
+    .mdsDownloadValue {
+        flex: 1;
+        font-weight: $smbold;
+        word-break: break-word;
+    }
+
+    .mdsDownloadHint {
+        font-weight: normal;
+        color: $gray;
+    }
+}
+
+// filters were edited but not searched, so the file won't use them
+.mdsDownloadWarning {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 1px solid $alertColor;
+    border-radius: 4px;
+    background: #fff8e6;
+    font-size: $xSmall;
+    color: $secondry-color;
+}
+
+.mdsTableWrapper {
+    position: relative;
+
+    // dims the current rows while the next page / sort / search loads
+    .mdsTableOverlay {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.6);
+    }
+
+    // keeps room for the spinner when there are no rows yet
+    .mdsTableNoData {
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: $body;
+    }
+
+    .rdt_TableBody {
+        max-height: 51vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .rdt_TableCell {
+        text-align: center;
+    }
+
+    .elipsis-text {
+        display: block;
+        max-width: 180px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}

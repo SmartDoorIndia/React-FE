@@ -585,6 +585,18 @@ const Nav = () => {
                            />
                            SIM Dashboard
                         </Link>
+                        <Link
+                           to="/admin/master-data-sheet"
+                           className={`nav-link ${
+                              pathname.includes("/admin/master-data-sheet") ? "nav-active" : ""
+                           }`}
+                        >
+                           <Image
+                              name="houseIcon"
+                              src={pathname.includes("/admin/master-data-sheet") ? borkerIcon : dashboard}
+                           />
+                           Master Data Sheet
+                        </Link>
                      </>
                   )}
                   {(userData.roleName === "SUPER ADMIN" ||

@@ -147,6 +147,7 @@ const CameraMediaDashboard = React.lazy(() => import('./CameraModule/CameraMedia
 const CameraMediaDetail = React.lazy(() => import('./CameraModule/CameraMediaDashboard/CameraMediaDetail'))
 const SmartlockDashboard = React.lazy(() => import('./SmartlockModule/SmartlockDashboard'))
 const SimDashboard = React.lazy(() => import('./SimModule/SimDashboard'))
+const MasterDataSheet = React.lazy(() => import('./MasterDataSheet/MasterDataSheet'))
 
 // Routing data
 const routeData = [
@@ -1496,6 +1497,14 @@ const routeData = [
     bradcrumb: false,
     excat: true,
     component: SimDashboard
+  },
+
+  {
+    path: '/admin/master-data-sheet',
+    name: 'Master Data Sheet',
+    bradcrumb: false,
+    excat: true,
+    component: MasterDataSheet
   },
   
   {

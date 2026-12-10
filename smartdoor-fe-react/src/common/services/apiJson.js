@@ -3060,6 +3060,19 @@ export const ApiJson = {
     showErrorMessage: true,
   },
 
+  // Master Data Sheet - errors come back as { message } and are shown by the caller
+  getMasterDataSheet: {
+    url: "consumer/corporate/getMasterDataSheet",
+    method: "POST",
+    data: {},
+    headers: {
+      Accept: "*/*",
+      "Content-Type": "application/json",
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
   getBatteryLvlChk: {
     url: "/admin/admin/getCameraDevices",
     method: "GET",

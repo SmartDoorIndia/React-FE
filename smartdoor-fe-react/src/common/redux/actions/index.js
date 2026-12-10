@@ -2653,6 +2653,14 @@ export const getSimList = async data => {
   return response;
 }
 
+// data (MasterDataSheetRequest): { corporateIds: [], searchText, propertyStatuses: [], fromDate: "YYYY-MM-DD",
+// toDate: "YYYY-MM-DD", orderByParam, orderBy: "ASC" | "DESC", pageNumber, pageSize, downloadFlag }
+// resourceData: { fromDate, toDate, masterDataList: [...] }, records = total rows
+export const getMasterDataSheet = async data => {
+  const response = await mainApiService("getMasterDataSheet", data);
+  return response;
+}
+
 export const uploadSimFile = async formData => {
   const response = await mainApiService("uploadSimFile", formData);
   return response;

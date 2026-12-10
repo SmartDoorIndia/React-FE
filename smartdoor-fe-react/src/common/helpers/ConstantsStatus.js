@@ -27,6 +27,8 @@ const CONSTANTS_STATUS = {
     smartlockType: [ "WOODEN_DOOR_LARGE_LOCK", "WOODEN_DOOR_MEDIUM_LOCK","GLASS_DOOR_SMALL_LOCK"],
     simProvider: ["JIO", "AIRTEL", "VI"],
     simStatus: ["READY_TO_USE", "IN_USE"],
+    // property status filter of the Master Data Sheet (DELISTED = deleted properties)
+    masterDataSheetStatus: ["PUBLISHED", "UNDER REVIEW", "ON HOLD", "SOLD", "DELISTED"],
     // only these camera types take a SIM card
     simCameraTypes: ["4G_CAMERA", "PIR_CAMERA"]
  };
