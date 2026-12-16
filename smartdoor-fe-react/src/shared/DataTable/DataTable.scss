@@ -12,6 +12,19 @@
     } 
 }
 
+// "no records" message, see NoDataMessage in DataTable.js
+.dataTableNoData {
+    // no box of its own, so the message lays out exactly as it did before (centred)
+    display: contents;
+}
+
+.dataTableNoDataLeft {
+    position: sticky;
+    left: 10%;
+    // takes the free space of the full-width no-data row, pushing the message to the left
+    margin-right: auto;
+}
+
 .rdt_TableRow {
     .rdt_TableCell{
         // text-align: center;

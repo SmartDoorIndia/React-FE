@@ -41,8 +41,8 @@ const defaultDuration = () => ({
 
 const emptyFilters = () => ({ searchText: "", propertyStatuses: [], corporateIds: [], ...defaultDuration() });
 
-// empty = the backend's default order (corporate name, loan account number, property id)
-const DEFAULT_SORT = { orderByParam: "", orderBy: "" };
+// latest installed first - the backend puts never-installed properties (no installation date) last
+const DEFAULT_SORT = { orderByParam: "INSTALLATION_DATE", orderBy: "DESC" };
 
 const hasFilters = (values) => {
    const duration = defaultDuration();
@@ -116,6 +116,15 @@ const SHEET_COLUMNS = [
    { key: "installationMonths", label: "Installation Months", sortField: "INSTALLATION_MONTHS", minWidth: "170px" },
    { key: "activeDays", label: "Active Days", sortField: "ACTIVE_DAYS", minWidth: "200px" },
 ];
+
+// shows the sort arrow on the default column on first load and after Reset
+const DEFAULT_SORT_COLUMN = SHEET_COLUMNS.find((column) => column.sortField === DEFAULT_SORT.orderByParam);
+
+const sortDirectionText = (column, orderBy) => {
+   const descending = orderBy === "DESC";
+   if (column.isDate) return descending ? "latest first" : "oldest first";
+   return descending ? "descending" : "ascending";
+};
 
 // dates come as "YYYY-MM-DD" (LocalDate)
 const columnValue = (row, column) => {
@@ -274,7 +283,7 @@ const MasterDataSheetTable = () => {
    };
 
    const handleResetClick = () => {
-      const isSorted = query.orderByParam !== DEFAULT_SORT.orderByParam;
+      const isSorted = query.orderByParam !== DEFAULT_SORT.orderByParam || query.orderBy !== DEFAULT_SORT.orderBy;
       // typed-but-not-searched filters count too, since Reset clears them as well
       if (!hasFilters(filters) && !hasFilters(query) && !isSorted) {
          showWarningToast("Nothing to reset - no search, filter or sorting is applied.");
@@ -352,9 +361,7 @@ const MasterDataSheetTable = () => {
          { label: "Search", value: query.searchText.trim() || "None" },
          {
             label: "Sorted by",
-            value: sortColumn
-               ? `${sortColumn.label} (${query.orderBy === "DESC" ? "descending" : "ascending"})`
-               : "Corporate Name (A–Z), then Loan Account Number",
+            value: `${sortColumn.label} (${sortDirectionText(sortColumn, query.orderBy)})`,
          },
          { label: "Rows", value: records },
       ];
@@ -395,6 +402,7 @@ const MasterDataSheetTable = () => {
    };
 
    const sheetColumns = SHEET_COLUMNS.map((column) => ({
+      id: column.key,
       name: columnLabel(column, duration),
       center: true,
       selector: (row) => row[column.key],
@@ -527,6 +535,8 @@ const MasterDataSheetTable = () => {
                   paginationPerPage={query.pageSize}
                   sortServer
                   onSort={handleSort}
+                  defaultSortFieldId={DEFAULT_SORT_COLUMN.key}
+                  defaultSort={DEFAULT_SORT.orderBy === "ASC"}
                />
             </div>
          </div>
