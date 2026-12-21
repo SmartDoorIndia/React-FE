@@ -88,7 +88,7 @@ const filtersChanged = (edited, searched) =>
    !sameList(edited.propertyStatuses, searched.propertyStatuses);
 
 // one list for the table and the CSV, so both always have the same columns in the same order (the 21
-// columns of the master data sheet plan). key = MasterDataSheetDto field, sortField =
+// columns of the master data sheet plan, plus property remarks and key description). key = MasterDataSheetDto field, sortField =
 // EnumUtils.MasterDataSheetSortParam value; the camera / lock columns can't be sorted
 const SHEET_COLUMNS = [
    { key: "propertyId", label: "Property ID", sortField: "PROPERTY_ID", minWidth: "110px" },
@@ -101,6 +101,10 @@ const SHEET_COLUMNS = [
    { key: "uninstallationDate", label: "Uninstallation Date", sortField: "UNINSTALLATION_DATE", minWidth: "170px", isDate: true },
    { key: "uninstallationExecutive", label: "Uninstallation Executive", minWidth: "190px" },
    { key: "remarks", label: "Remarks", minWidth: "200px" },
+   // active property remarks (extra expenses), one "description - amount" per line: comma separated in the
+   // table, one per line inside the cell in the CSV
+   { key: "propertyRemarks", label: "Property Remarks", minWidth: "260px", isMultiLine: true },
+   { key: "keyDescription", label: "Key Description", minWidth: "200px" },
    // mobile of the user who posted the property
    { key: "mobileNumber", label: "Owner Mobiler", minWidth: "150px" },
    // ICCIDs / providers of the SIMs in the active cameras (blank on a delisted property)
@@ -126,10 +130,15 @@ const sortDirectionText = (column, orderBy) => {
    return descending ? "descending" : "ascending";
 };
 
-// dates come as "YYYY-MM-DD" (LocalDate)
-const columnValue = (row, column) => {
+// dates come as "YYYY-MM-DD" (LocalDate); multi-line values (one item per line) are comma separated for
+// the table and keep their line breaks for the CSV
+const columnValue = (row, column, forCsv = false) => {
    const value = row[column.key];
    if (column.isDate) return value ? formateDate(value, "DD MMM YYYY") : null;
+   if (column.isMultiLine && value) {
+      const lines = String(value).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      return forCsv ? lines.join("\n") : lines.join(", ");
+   }
    return value;
 };
 
@@ -385,7 +394,7 @@ const MasterDataSheetTable = () => {
       const csvDuration = fromDate && toDate ? { fromDate, toDate } : duration;
       const csvRows = [
          SHEET_COLUMNS.map((column) => csvCell(columnLabel(column, csvDuration))).join(","),
-         ...masterDataList.map((row) => SHEET_COLUMNS.map((column) => csvCell(columnValue(row, column))).join(",")),
+         ...masterDataList.map((row) => SHEET_COLUMNS.map((column) => csvCell(columnValue(row, column, true))).join(",")),
       ];
       // the BOM makes Excel read the file as UTF-8
       const blob = new Blob(["﻿" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });

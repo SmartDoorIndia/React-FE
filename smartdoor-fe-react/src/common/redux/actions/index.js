@@ -546,6 +546,12 @@ export const getPropertyDetails = async (data) => {
   return response;
 };
 
+// data: { propertyId, keyDescription } - adds or edits the property's key description
+export const addEditKeyDescription = async (data) => {
+  const response = await mainApiService('addEditKeyDescription', data);
+  return response;
+};
+
 // data: { propertyId, ownerId, mobile } - set/reassign, or pass the owner's own mobile to revert
 export const setContactLead = async (data) => {
   const response = await mainApiService('setContactLead', data);
@@ -683,6 +689,31 @@ export const reviewInstallationVerification = async (data) => {
   if (response.data && response.data.status === 200) showSuccessToast(response.data.customMessage);
   else if (response.data && response.data.error) showErrorToast(response.data.message);
   else showErrorToast('Unexpected error. Please try again later');
+  return response;
+};
+
+// Property remarks (extra expenses of a property)
+// data: { propertyId } - resourceData is the list of active remarks, newest first
+export const getPropertyRemarks = async (data) => {
+  const response = await mainApiService('getPropertyRemarks', data);
+  return response;
+};
+
+// data: { propertyId, description, amount }
+export const addPropertyRemark = async (data) => {
+  const response = await mainApiService('addPropertyRemark', data);
+  return response;
+};
+
+// data: { propertyId, remarkId, description, amount }
+export const updatePropertyRemark = async (data) => {
+  const response = await mainApiService('updatePropertyRemark', data);
+  return response;
+};
+
+// data: { propertyId, remarkId }
+export const deletePropertyRemark = async (data) => {
+  const response = await mainApiService('deletePropertyRemark', data);
   return response;
 };
 

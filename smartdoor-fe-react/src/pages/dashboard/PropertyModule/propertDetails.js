@@ -30,6 +30,7 @@ import {
    approveProperty,
    setContactLead,
    removeContactLead,
+   addEditKeyDescription,
    chargeVisitCoins,
 } from "../../../common/redux/actions";
 import * as Actions from "../../../common/redux/types";
@@ -67,6 +68,7 @@ import SimApprovalCheckModal from "../SimModule/SimApprovalCheckModal";
 import DeviceHistory from "./DeviceHistory/DeviceHistory";
 import OwnershipHistory from "./PropertyTransfer/OwnershipHistory";
 import InstallationVerificationCard from "./InstallationVerificationCard";
+import PropertyRemarksCard from "./PropertyRemarksCard";
 import './propertDetails.scss';
 
 const PropertyDetails = (props) => {
@@ -123,6 +125,9 @@ const PropertyDetails = (props) => {
    const [specList, setSpecList] = useState([]);
    const [confirmHideModal, setConfirmHideModal] = useState(false);
    const [showContactLeadModal, setShowContactLeadModal] = useState(false);
+   const [showKeyDescModal, setShowKeyDescModal] = useState(false);
+   const [keyDescText, setKeyDescText] = useState("");
+   const [keyDescSaving, setKeyDescSaving] = useState(false);
    // property being checked for camera SIMs before approval; null keeps the check closed
    const [simCheckPropertyId, setSimCheckPropertyId] = useState(null);
    const [contactLeadMobile, setContactLeadMobile] = useState("");
@@ -995,6 +1000,37 @@ const PropertyDetails = (props) => {
    const hasContactLead =
       !!realOwnerId && propertyData?.miscellaneousDetails?.postedById !== realOwnerId;
 
+   const openKeyDescModal = () => {
+      setKeyDescText(propertyData?.miscellaneousDetails?.keyDescription || "");
+      setShowKeyDescModal(true);
+   };
+
+   const handleSaveKeyDesc = () => {
+      if (!keyDescText.trim()) {
+         showErrorToast("Enter a key description");
+         return;
+      }
+      const isEdit = !!propertyData?.miscellaneousDetails?.keyDescription;
+      setKeyDescSaving(true);
+      addEditKeyDescription({
+         propertyId: propertyData.smartdoorPropertyId || propertyId,
+         keyDescription: keyDescText.trim(),
+      })
+         .then((response) => {
+            setKeyDescSaving(false);
+            if (response?.data?.status === 200) {
+               showSuccessToast(
+                  isEdit ? "Key description updated successfully" : "Key description added successfully"
+               );
+               setShowKeyDescModal(false);
+               _getPropertyDetails();
+            }
+         })
+         .catch(() => {
+            setKeyDescSaving(false);
+         });
+   };
+
    const openContactLeadModal = () => {
       setContactLeadMobile("");
       setShowContactLeadModal(true);
@@ -1792,6 +1828,52 @@ const PropertyDetails = (props) => {
                            showEmptyNote={propertyData?.miscellaneousDetails?.smartLockProperty === true}
                            onReviewed={_getPropertyDetails}
                         />
+                     </Col>
+                  </Row>
+
+                  <Row>
+                     <Col md={12}>
+                        <PropertyRemarksCard
+                           propertyId={propertyData.smartdoorPropertyId || propertyId}
+                           canManage={
+                              userData.roleName === "SUPER ADMIN" ||
+                              userData.roleName === "INSTALLATION ADMIN"
+                           }
+                        />
+                     </Col>
+                  </Row>
+
+                  <Row>
+                     <Col md={12}>
+                        <Card className="mb-3">
+                           <Card.Body>
+                              <div className="d-flex justify-content-between align-items-center">
+                                 <Text
+                                    size="regular"
+                                    fontWeight="bold"
+                                    color="secondryColor"
+                                    text="Key Description"
+                                 />
+                                 <Buttons
+                                    name={propertyData?.miscellaneousDetails?.keyDescription ? "Edit" : "Add Key Desc"}
+                                    varient="primary"
+                                    type="button"
+                                    size="xSmall"
+                                    color="white"
+                                    onClick={openKeyDescModal}
+                                 />
+                              </div>
+                              <div className="mt-2">
+                                 <Text
+                                    size="Small"
+                                    fontWeight="semibold"
+                                    color={propertyData?.miscellaneousDetails?.keyDescription ? "secondryColor" : "TaupeGrey"}
+                                    text={propertyData?.miscellaneousDetails?.keyDescription || "No key description added"}
+                                    style={{ whiteSpace: "pre-wrap" }}
+                                 />
+                              </div>
+                           </Card.Body>
+                        </Card>
                      </Col>
                   </Row>
 
@@ -3069,6 +3151,52 @@ const PropertyDetails = (props) => {
                         onClick={() => {
                            setRemoteOTPErr(false);
                         }}
+                     />
+                  </div>
+               </div>
+            </Modal.Body>
+         </Modal>
+
+         <Modal
+            show={showKeyDescModal}
+            onHide={() => setShowKeyDescModal(false)}
+            centered
+            style={{ backgroundImage: "unset" }}
+         >
+            <Modal.Body>
+               <div>
+                  <Text
+                     size="regular"
+                     fontWeight="bold"
+                     color="secondryColor"
+                     className="text-center"
+                     text={propertyData?.miscellaneousDetails?.keyDescription ? "Edit Key Description" : "Add Key Description"}
+                  />
+                  <textarea
+                     className="form-control mt-3"
+                     rows={4}
+                     placeholder="Enter key description"
+                     value={keyDescText}
+                     onChange={(e) => setKeyDescText(e.target.value)}
+                  />
+                  <div className="text-center mt-4 mb-3">
+                     <Buttons
+                        name="Cancel"
+                        varient="disable"
+                        type="button"
+                        size="xSmall"
+                        color="black"
+                        className="mr-3"
+                        onClick={() => setShowKeyDescModal(false)}
+                     />
+                     <Buttons
+                        name={keyDescSaving ? "Saving..." : "Save"}
+                        varient="primary"
+                        type="button"
+                        size="xSmall"
+                        color="white"
+                        disabled={keyDescSaving}
+                        onClick={handleSaveKeyDesc}
                      />
                   </div>
                </div>

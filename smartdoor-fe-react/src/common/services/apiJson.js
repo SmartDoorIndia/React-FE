@@ -508,6 +508,18 @@ export const ApiJson = {
     showResultMessage: false,
     showErrorMessage: false,
   },
+  // PUT /property/addEditKeyDescription (adminservice) - body: { propertyId, keyDescription }
+  addEditKeyDescription: {
+    url: '/admin/property/addEditKeyDescription',
+    method: 'PUT',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: true,
+  },
   // PUT /property/setContactLead - body: { propertyId, ownerId, mobile }
   setContactLead: {
     url: '/consumer/property/setContactLead',
@@ -980,6 +992,59 @@ export const ApiJson = {
   reviewInstallationVerification: {
     url: '/admin/execution/installationVerification/:id/review',
     method: 'PUT',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  // Property remarks (extra expenses of a property) - Installation Admin / Super Admin only
+  // GET list of active remarks
+  getPropertyRemarks: {
+    url: '/admin/property/:propertyId/remarks',
+    method: 'GET',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  // POST body { description, amount }
+  addPropertyRemark: {
+    url: '/admin/property/:propertyId/remarks',
+    method: 'POST',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  // PUT body { description, amount }
+  updatePropertyRemark: {
+    url: '/admin/property/:propertyId/remarks/:remarkId',
+    method: 'PUT',
+    data: {},
+    headers: {
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  // DELETE is a soft delete on the backend (is_deleted = true)
+  deletePropertyRemark: {
+    url: '/admin/property/:propertyId/remarks/:remarkId',
+    method: 'DELETE',
     data: {},
     headers: {
       'Accept': '*/*',
