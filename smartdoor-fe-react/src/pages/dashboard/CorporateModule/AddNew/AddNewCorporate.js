@@ -11,8 +11,9 @@ import addIcon from '../../../../assets/svg/add.svg';
 import { validateCorpUser, validateCorporate } from "../../../../common/validations";
 import pencilIcon from '../../../../assets/svg/icon-edit.svg';
 import { compose } from "redux";
-import { addEditCorporate, addEditCorporateUser, delinkCorporateUser, getAllCorporateUser, getCorporateById, getCorporateEmailList, getCorporateUserHubList, getHubList, getPlansForCorporate, setCorporateEmailList } from "../../../../common/redux/actions";
+import { addEditCorporate, addEditCorporateUser, delinkCorporateUser, getAllCorporateUser, getCorporateById, getCorporateEmailList, getCorporateUserHubList, getHubList, getPlansForCorporate, setCorporateEmailList, setCorporateVisitorKyc } from "../../../../common/redux/actions";
 import { showErrorToast, showSuccessToast } from "../../../../common/helpers/Utils";
+import ConfirmationModal from "../../../../shared/Modal/ConfirmationModal/ConfirmationModal";
 import { connect } from "react-redux";
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
 import Loader from "../../../../common/helpers/Loader";
@@ -48,6 +49,9 @@ const AddNewCorporate = (props) => {
    const [editUserIndex, setEditUserIndex] = useState(null);
    const [selectedHub, setSelectedHub] = useState('');
    const [emailList, setEmailList] = useState('');
+   // Verified KYC visits only: the value waiting for confirmation (null = none), and the call in progress
+   const [kycChange, setKycChange] = useState(null);
+   const [kycSaving, setKycSaving] = useState(false);
 
    const history = useHistory();
 
@@ -198,6 +202,27 @@ const AddNewCorporate = (props) => {
          }
       }
    }
+
+   // Saved on confirming, not with Save: the server copies it to every property of the corporate's users
+   const applyVisitorKyc = async () => {
+      const status = kycChange;
+      setKycChange(null);
+      setKycSaving(true);
+      try {
+         const response = await setCorporateVisitorKyc({ corporateId, status });
+         if (response?.status === 200) {
+            setCorporateDetails(prevCorporate => ({ ...prevCorporate, visitorKycRequired: status }));
+            showSuccessToast(response?.data?.customMessage);
+         } else {
+            showErrorToast(response?.data?.message || "Please try again...");
+         }
+      } catch (error) {
+         console.error("Error changing verified KYC visits:", error);
+         showErrorToast("Please try again...");
+      } finally {
+         setKycSaving(false);
+      }
+   };
 
    const delinkUser = async (userId) => {
       try {
@@ -363,6 +388,37 @@ const AddNewCorporate = (props) => {
                      </TextField>
                   </Col>
                </Row>
+               {corporateId !== null ?
+                  <Row>
+                     <Col lg={2}></Col>
+                     <Col lg={10} className="mt-3 d-flex align-items-start">
+                        <Switch
+                           checked={corporateDetails?.visitorKycRequired !== false}
+                           color="warning"
+                           disabled={kycSaving}
+                           onChange={(e) => setKycChange(e.target.checked)}
+                           inputProps={{ "aria-label": "Verified KYC visits only" }}
+                        />
+                        <div className="ml-1 mt-2">
+                           <Text text="Verified KYC visits only" fontWeight="bold" style={{ fontSize: "14px" }} />
+                           <Text
+                              text="Changing this updates every property of this corporate. New properties start with it, and owners can still change their own property."
+                              style={{ fontSize: "12px", color: "#949494" }}
+                           />
+                        </div>
+                     </Col>
+                  </Row>
+                  : null}
+               {kycChange !== null ?
+                  <ConfirmationModal
+                     title={`Turn ${kycChange ? "on" : "off"} verified KYC visits only for every property of this corporate? This replaces what owners have set.`}
+                     cancelButtonName="Cancel"
+                     primaryButtonName={kycChange ? "Turn on" : "Turn off"}
+                     show={true}
+                     handleClose={() => setKycChange(null)}
+                     handlePerformAction={applyVisitorKyc}
+                  />
+                  : null}
                {addNewCorpFlag ?
                   <Buttons className='mr-5 mt-2' name={corporateId !== null ? 'Save' : 'Add Coprorate'} style={{ float: 'right' }} onClick={() => { createNewCorporate() }} />
                   : null}

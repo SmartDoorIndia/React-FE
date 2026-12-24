@@ -3083,6 +3083,20 @@ export const ApiJson = {
     showErrorMessage: true,
   },
 
+  // Verified KYC visits only for a corporate, copied to all its properties - errors come back as { message }
+  // and are shown by the caller
+  setCorporateVisitorKyc: {
+    url: "consumer/corporate/setVisitorKycRequired/:corporateId/:status",
+    method: "PUT",
+    data: {},
+    headers: {
+      Accept: "*/*",
+      "Content-Type": "application/json",
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
   addEditCorporateUser: {
     url: "consumer/corporate/addEditUser",
     method: "POST",

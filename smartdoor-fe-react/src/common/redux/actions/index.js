@@ -2173,6 +2173,12 @@ export const addEditCorporate = async (data) => {
   return response;
 }
 
+// data: { corporateId, status } - status true = only visitors with a verified KYC can visit
+export const setCorporateVisitorKyc = async (data) => {
+  const response = await mainApiService('setCorporateVisitorKyc', data);
+  return response;
+}
+
 export const addEditCorporateUser = async (data) => {
   const response = await mainApiService('addEditCorporateUser', data);
   return response;
