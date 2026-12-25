@@ -2292,6 +2292,21 @@ export const setCorporateEmailList = async (data) => {
   return response;
 }
 
+export const getCorporateCharges = async (data) => {
+  const response = await mainApiService('getCorporateCharges', data);
+  return response;
+}
+
+export const addEditCorporateCharges = async (data) => {
+  const response = await mainApiService('addEditCorporateCharges', data);
+  return response;
+}
+
+export const getCorporateInvoice = async (data) => {
+  const response = await mainApiService('getCorporateInvoice', data);
+  return response;
+}
+
 export const getAccountEmailDetails = async (data) => {
   const response = await mainApiService('getAccountEmail', data);
   return response;

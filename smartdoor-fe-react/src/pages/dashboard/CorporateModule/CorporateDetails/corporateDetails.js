@@ -7,9 +7,10 @@ import logoIcon from '../../../../assets/svg/logoIcon.svg';
 import CorporateProperty from "../CorporateProperties/corporateProperty";
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
 import { useEffect, useState } from "react";
-import { downloadMIS, getAllCityWithId, getCorporateById, sendMISMail } from "../../../../common/redux/actions";
+import { downloadMIS, getAllCityWithId, getCorporateById, getCorporateInvoice, sendMISMail } from "../../../../common/redux/actions";
 import { connect } from "react-redux";
-import { formateDate, showErrorToast, showSuccessToast } from "../../../../common/helpers/Utils";
+import { formateDate, getLocalStorage, showErrorToast, showSuccessToast, showWarningToast } from "../../../../common/helpers/Utils";
+import { saveAs } from "file-saver";
 import Buttons from "../../../../shared/Buttons/Buttons";
 import { Checkbox, ListItemText, MenuItem, TextField } from "@mui/material";
 import DropdownMultiselect from "react-multiselect-dropdown-bootstrap";
@@ -30,6 +31,18 @@ const CorporateDetails = (props) => {
     const [cityWiseData, setCityWiseData] = useState([]);
     const [errors, setError] = useState({});
     const history = useHistory();
+    // invoice download - Super Admin only (the API rejects other roles)
+    const isSuperAdmin = getLocalStorage("authData")?.roleName === "SUPER ADMIN";
+    const [invoiceModalFlag, setInvoiceModalFlag] = useState(false);
+    const [invoiceFromDate, setInvoiceFromDate] = useState("");
+    const [invoiceToDate, setInvoiceToDate] = useState("");
+    const [invoiceErrors, setInvoiceErrors] = useState({});
+    // CGST_SGST = CGST 9% + SGST 9% (same state), IGST = IGST 18% (other state)
+    const [invoiceTaxType, setInvoiceTaxType] = useState("CGST_SGST");
+    // TODO invoice PDF / billing details - implement later
+    // // printed on the PDF only - typed by the user, nothing is saved
+    // const [invoiceNumber, setInvoiceNumber] = useState("");
+    // const [invoiceDate, setInvoiceDate] = useState("");
 
     const getCorprateDetails = async () => {
         await getCorporateById({
@@ -121,6 +134,74 @@ const CorporateDetails = (props) => {
                 }
             }
         }
+    };
+
+    // yyyy-MM-dd of a local date, for the date inputs and the API
+    const toDateInput = (date) => {
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${date.getFullYear()}-${month}-${day}`;
+    };
+
+    // the modal opens on the previous calendar month - the usual invoicing period
+    const openInvoiceModal = () => {
+        const today = new Date();
+        setInvoiceFromDate(toDateInput(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
+        setInvoiceToDate(toDateInput(new Date(today.getFullYear(), today.getMonth(), 0)));
+        // setInvoiceDate(toDateInput(today)); // TODO invoice PDF / billing details - implement later
+        setInvoiceTaxType("CGST_SGST");
+        setInvoiceErrors({});
+        setInvoiceModalFlag(true);
+    };
+
+    // format: CSV (Annexure I); PDF (Tax Invoice + Annexure I) is commented out - TODO invoice PDF / billing details - implement later
+    const downloadInvoiceFunc = async (format) => {
+        // const pdf = format === "PDF";
+        const validationErrors = {};
+        if (!invoiceFromDate) validationErrors.fromDate = "Start date is required";
+        if (!invoiceToDate) validationErrors.toDate = "End date is required";
+        if (invoiceFromDate && invoiceToDate && invoiceFromDate > invoiceToDate) {
+            validationErrors.toDate = "End date can't be before start date";
+        }
+        // if (pdf && !invoiceNumber.trim()) validationErrors.invoiceNumber = "Invoice number is required for the PDF";
+        // if (pdf && !invoiceDate) validationErrors.invoiceDate = "Invoice date is required for the PDF";
+        setInvoiceErrors(validationErrors);
+        if (Object.keys(validationErrors).length > 0) {
+            return;
+        }
+        setLoading(true);
+        const response = await getCorporateInvoice({
+            corporateId,
+            fromDate: invoiceFromDate,
+            toDate: invoiceToDate,
+            format,
+            taxType: invoiceTaxType
+            // invoiceNumber: pdf ? invoiceNumber.trim() : null,
+            // invoiceDate: pdf ? invoiceDate : null
+        });
+        setLoading(false);
+        if (response?.status !== 200) {
+            showErrorToast(response?.data?.message || "Could not download the invoice, please try again.");
+            return;
+        }
+        const invoice = response?.data?.resourceData || {};
+        if (!invoice.totalLines || !invoice.fileContent) {
+            showWarningToast("No active properties in this period.");
+            return;
+        }
+        // if (invoice.fileType === "PDF") {
+        //     // the PDF comes Base64-encoded inside the JSON response
+        //     const binary = atob(invoice.fileContent);
+        //     const bytes = new Uint8Array(binary.length);
+        //     for (let i = 0; i < binary.length; i++) {
+        //         bytes[i] = binary.charCodeAt(i);
+        //     }
+        //     saveAs(new Blob([bytes], { type: "application/pdf" }), invoice.fileName);
+        // } else {
+        saveAs(new Blob([invoice.fileContent], { type: "text/csv;charset=utf-8;" }), invoice.fileName);
+        // }
+        setInvoiceModalFlag(false);
+        showSuccessToast(`Invoice downloaded (${invoice.totalLines} lines, ₹${invoice.invoiceValue?.toLocaleString("en-IN")}).`);
     };
 
     const downloadCityWiseCSV = async (cityWiseData) => {
@@ -291,6 +372,11 @@ const CorporateDetails = (props) => {
                             onClick={() => { setDownloadMISModalFlag(true) }} >
                         </Buttons>
 
+                        {isSuperAdmin ?
+                            <Buttons className="d-flex mt-2" name="Download Invoice"
+                                onClick={() => { openInvoiceModal() }} >
+                            </Buttons> : null}
+
                         <Text className="mt-3" text="Retention Period" fontWeight='bold' style={{ fontSize: '14px', color: '#757575' }} />
                         <Text text={corporateDetails?.retentionPeriod || "-"}
                             fontWeight='700' style={{ fontSize: '14px' }} />
@@ -386,6 +472,99 @@ const CorporateDetails = (props) => {
                 <Modal.Footer className="d-flex" style={{ justifyContent: 'center' }}>
                     <Buttons name="Download MIS" onClick={() => { downloadMISFunc(); }} /> &nbsp;
                     <Buttons name="Send MIS Email" onClick={() => { sendMISEmailFunc(); }} />
+                </Modal.Footer>
+            </Modal>
+
+            <Modal backdrop="static" onHide={() => { setInvoiceModalFlag(false) }} show={invoiceModalFlag} >
+                <Modal.Header>
+                    <Text text="Download Invoice" fontWeight="bold" style={{ fontSize: '16px' }} />
+                    <Buttons
+                        style={{ float: "right" }}
+                        name="X"
+                        size="small"
+                        varient="secondary"
+                        onClick={() => {
+                            setInvoiceModalFlag(false);
+                        }}
+                    ></Buttons>
+                </Modal.Header>
+                <Modal.Body>
+                    <div className="w-100 d-flex" style={{ justifyContent: "space-between" }}>
+                        <TextField
+                            className="textFieldInput mt-1"
+                            style={{ width: '45%' }}
+                            InputLabelProps={{ shrink: true }}
+                            type="date"
+                            value={invoiceFromDate}
+                            label="Start Date"
+                            required={true}
+                            error={Boolean(invoiceErrors?.fromDate)}
+                            helperText={invoiceErrors?.fromDate}
+                            onChange={(e) => { setInvoiceFromDate(e.target.value) }}
+                        />
+                        <TextField
+                            className="textFieldInput mt-1"
+                            style={{ width: '45%' }}
+                            InputLabelProps={{ shrink: true }}
+                            type="date"
+                            value={invoiceToDate}
+                            label="End Date"
+                            required={true}
+                            error={Boolean(invoiceErrors?.toDate)}
+                            helperText={invoiceErrors?.toDate}
+                            onChange={(e) => { setInvoiceToDate(e.target.value) }}
+                        />
+                    </div>
+                    <div className="w-100 mt-3">
+                        <TextField
+                            select
+                            className="textFieldInput mt-1"
+                            style={{ width: '45%' }}
+                            InputLabelProps={{ shrink: true }}
+                            label="GST"
+                            value={invoiceTaxType}
+                            onChange={(e) => { setInvoiceTaxType(e.target.value) }}
+                        >
+                            <MenuItem value="CGST_SGST">CGST 9% + SGST 9%</MenuItem>
+                            <MenuItem value="IGST">IGST 18%</MenuItem>
+                        </TextField>
+                    </div>
+                    {/* TODO invoice PDF / billing details - implement later
+                    <div className="w-100 mt-3 d-flex" style={{ justifyContent: "space-between" }}>
+                        <TextField
+                            className="textFieldInput mt-1"
+                            style={{ width: '45%' }}
+                            InputLabelProps={{ shrink: true }}
+                            label="Invoice No. (PDF)"
+                            placeholder="SD/75/26-27"
+                            inputProps={{ maxLength: 50 }}
+                            value={invoiceNumber}
+                            error={Boolean(invoiceErrors?.invoiceNumber)}
+                            helperText={invoiceErrors?.invoiceNumber}
+                            onChange={(e) => { setInvoiceNumber(e.target.value) }}
+                        />
+                        <TextField
+                            className="textFieldInput mt-1"
+                            style={{ width: '45%' }}
+                            InputLabelProps={{ shrink: true }}
+                            type="date"
+                            label="Invoice Date (PDF)"
+                            value={invoiceDate}
+                            error={Boolean(invoiceErrors?.invoiceDate)}
+                            helperText={invoiceErrors?.invoiceDate}
+                            onChange={(e) => { setInvoiceDate(e.target.value) }}
+                        />
+                    </div>
+                    */}
+                    <Text className="mt-3" text="Monthly amount prorated by active days in each month, plus the selected GST (CGST 9% + SGST 9% for the same state, IGST 18% for another state)."
+                        style={{ fontSize: '12px', color: '#8E878A' }} />
+                </Modal.Body>
+                <Modal.Footer className="d-flex" style={{ justifyContent: 'center' }}>
+                    <Buttons name="Download CSV" onClick={() => { downloadInvoiceFunc("CSV"); }} />
+                    {/* TODO invoice PDF / billing details - implement later
+                    &nbsp;
+                    <Buttons name="Download PDF" onClick={() => { downloadInvoiceFunc("PDF"); }} />
+                    */}
                 </Modal.Footer>
             </Modal>
         </>

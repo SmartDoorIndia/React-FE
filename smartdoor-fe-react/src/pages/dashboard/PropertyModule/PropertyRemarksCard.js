@@ -68,7 +68,8 @@ const PropertyRemarksCard = ({ propertyId, canManage }) => {
 
    const isEditing = !!editing?.remarkId;
    const amountNumber = Number(amount);
-   const amountValid = /^\d+$/.test(amount) && amountNumber > 0;
+   // negative = a deduction on the invoice; 0 is not allowed
+   const amountValid = /^-?\d+$/.test(amount) && amountNumber !== 0;
    const canSave = description.trim().length > 0 && amountValid;
 
    const handleSave = async () => {
@@ -78,7 +79,7 @@ const PropertyRemarksCard = ({ propertyId, canManage }) => {
          return;
       }
       if (!amountValid) {
-         showErrorToast("Amount must be a whole number greater than 0.");
+         showErrorToast("Amount must be a whole number other than 0 (use - for a deduction).");
          return;
       }
       setSaving(true);
@@ -205,11 +206,14 @@ const PropertyRemarksCard = ({ propertyId, canManage }) => {
                   <Form.Label>Amount</Form.Label>
                   <Form.Control
                      type="text"
-                     inputMode="numeric"
-                     placeholder="Amount (greater than 0)"
-                     maxLength={9}
+                     placeholder="Amount (use - for a deduction, e.g. -500)"
+                     maxLength={10}
                      value={amount}
-                     onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+                     // digits with an optional leading minus
+                     onChange={(e) => {
+                        const value = e.target.value;
+                        setAmount((value.startsWith("-") ? "-" : "") + value.replace(/\D/g, ""));
+                     }}
                   />
                </Form.Group>
                <div className="text-center mt-4 mb-2">

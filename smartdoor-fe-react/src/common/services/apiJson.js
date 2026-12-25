@@ -3319,6 +3319,56 @@ export const ApiJson = {
     showErrorMessage: true,
   },
 
+  // Posting charges of a corporate (Super Admin). Errors are toasted by the page from response.data.message.
+  getCorporateCharges: {
+    url: "/consumer/corporate/getCorporateCharges/:corporateId",
+    method: "GET",
+    data: {},
+    headers: {
+      Accept: "*/*",
+      "Content-Type": "application/json",
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  addEditCorporateCharges: {
+    url: "/consumer/corporate/addEditCorporateCharges",
+    method: "POST",
+    data: {
+      corporateId: null,
+      charges: null
+    },
+    headers: {
+      Accept: "*/*",
+      "Content-Type": "application/json",
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
+  // Invoice of a corporate for a period (Super Admin). format CSV = Annexure I text, PDF = Base64 Tax Invoice + Annexure I, in resourceData.fileContent.
+  getCorporateInvoice: {
+    url: "/consumer/corporate/getCorporateInvoice",
+    method: "POST",
+    data: {
+      corporateId: null,
+      fromDate: null,
+      toDate: null,
+      format: null,
+      taxType: null
+      // TODO invoice PDF / billing details - implement later
+      // invoiceNumber: null,
+      // invoiceDate: null
+    },
+    headers: {
+      Accept: "*/*",
+      "Content-Type": "application/json",
+    },
+    showResultMessage: false,
+    showErrorMessage: false,
+  },
+
   getAccountEmail: {
     url: "smartlock/smartlock/getCameraAccountCredentials",
     method: "GET",

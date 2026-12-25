@@ -1,8 +1,8 @@
 /** @format */
 
-import { InputAdornment, MenuItem, Switch, TextField } from "@mui/material";
+import { Chip, InputAdornment, MenuItem, Switch, TextField } from "@mui/material";
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Col, Image, Row } from "react-bootstrap";
+import { Button, Col, Image, Row, Spinner } from "react-bootstrap";
 import Text from "../../../../shared/Text/Text";
 import Buttons from "../../../../shared/Buttons/Buttons";
 import cameraIcon from "../../../../assets/images/camra-icon.svg";
@@ -11,9 +11,10 @@ import addIcon from '../../../../assets/svg/add.svg';
 import { validateCorpUser, validateCorporate } from "../../../../common/validations";
 import pencilIcon from '../../../../assets/svg/icon-edit.svg';
 import { compose } from "redux";
-import { addEditCorporate, addEditCorporateUser, delinkCorporateUser, getAllCorporateUser, getCorporateById, getCorporateEmailList, getCorporateUserHubList, getHubList, getPlansForCorporate, setCorporateEmailList, setCorporateVisitorKyc } from "../../../../common/redux/actions";
-import { showErrorToast, showSuccessToast } from "../../../../common/helpers/Utils";
+import { addEditCorporate, addEditCorporateUser, delinkCorporateUser, getAllCorporateUser, getCorporateById, getCorporateEmailList, getCorporateUserHubList, getHubList, getPlansForCorporate, setCorporateEmailList, setCorporateVisitorKyc, getCorporateCharges, addEditCorporateCharges } from "../../../../common/redux/actions";
+import { getLocalStorage, showErrorToast, showSuccessToast } from "../../../../common/helpers/Utils";
 import ConfirmationModal from "../../../../shared/Modal/ConfirmationModal/ConfirmationModal";
+import moment from "moment";
 import { connect } from "react-redux";
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
 import Loader from "../../../../common/helpers/Loader";
@@ -34,6 +35,9 @@ const AddNewCorporate = (props) => {
       nonSmartDoorPlanId: '',
       corporateEmails: '',
       retentionPeriod: null
+      // TODO invoice PDF / billing details - implement later
+      // // bill-to details printed on the tax invoice PDF (Super Admin), stored as JSON on the corporate
+      // billingDetails: { billingName: '', billingAddress: '', gstNumber: '', billingState: '' }
    });
    const [newUser, setNewUser] = useState({
       name: '',
@@ -52,6 +56,18 @@ const AddNewCorporate = (props) => {
    // Verified KYC visits only: the value waiting for confirmation (null = none), and the call in progress
    const [kycChange, setKycChange] = useState(null);
    const [kycSaving, setKycSaving] = useState(false);
+   // Posting charges: Super Admin only (the API rejects other roles)
+   const isSuperAdmin = getLocalStorage("authData")?.roleName === "SUPER ADMIN";
+   const chargeLabels = {
+      SMARTDOOR_POSTING: 'SmartDoor Posting',
+      NON_SMARTDOOR_POSTING: 'Non SmartDoor Posting',
+      PROPERTY_INSTALLATION: 'Property Installation',
+      PROPERTY_UNINSTALLATION: 'Property Uninstallation'
+   };
+   const [charges, setCharges] = useState([]);
+   const [chargeErr, setChargeErr] = useState({});
+   // true while the charges are being saved - shows the spinner and blocks a second click
+   const [chargesSaving, setChargesSaving] = useState(false);
 
    const history = useHistory();
 
@@ -177,6 +193,15 @@ const AddNewCorporate = (props) => {
       }
    }
 
+   // TODO invoice PDF / billing details - implement later
+   // // billingDetails is a nested object (null from the API when not set)
+   // const updateBillingDetails = (changes) => {
+   //    setCorporateDetails(prevCorporate => ({
+   //       ...prevCorporate,
+   //       billingDetails: { ...(prevCorporate.billingDetails || {}), ...changes }
+   //    }));
+   // }
+
    const imageUpload = (e) => {
       const file = (e.target.files[0])
       if (file) {
@@ -192,13 +217,23 @@ const AddNewCorporate = (props) => {
    const createNewCorporate = async () => {
       console.log(corporateDetails)
       const valid = await validateCorporate(corporateDetails);
+      // TODO invoice PDF / billing details - implement later
+      // // GSTIN is 15 characters; the backend checks the full format
+      // const gstNumber = (corporateDetails.billingDetails?.gstNumber || '').trim();
+      // if (gstNumber && gstNumber.length !== 15) {
+      //    valid.errors = { ...valid.errors, gstNumber: 'GST number must have 15 characters' };
+      //    valid.isValid = false;
+      // }
       setError(valid.errors);
       if (valid.isValid) {
+         // const response = await addEditCorporate({ ...corporateDetails, billingDetails: corporateDetails.billingDetails || {} }); // TODO invoice PDF / billing details - implement later
          const response = await addEditCorporate(corporateDetails);
          if (response.status === 200) {
             setCorporateId(response?.data?.resourceData)
             showSuccessToast('Corporate added successfully');
             setAddNewCorpFlag(false);
+         } else {
+            showErrorToast(response?.data?.message || 'Unable to save the corporate');
          }
       }
    }
@@ -223,6 +258,73 @@ const AddNewCorporate = (props) => {
          setKycSaving(false);
       }
    };
+
+   // Runs on edit page load and right after a new corporate is created (corporateId gets set)
+   useEffect(() => {
+      if (corporateId !== null && isSuperAdmin) {
+         getCharges();
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [corporateId]);
+
+   const getCharges = async () => {
+      const response = await getCorporateCharges({ corporateId: corporateId });
+      if (response?.status === 200) {
+         setCharges((response?.data?.resourceData || []).map(charge => ({
+            ...charge,
+            amount: charge.amount ?? ''
+         })));
+         setChargeErr({});
+      } else {
+         showErrorToast(response?.data?.message || 'Unable to fetch posting charges');
+      }
+   }
+
+   const updateCharge = (index, changes) => {
+      setCharges(prevCharges => prevCharges.map((charge, i) => (i === index ? { ...charge, ...changes } : charge)));
+   }
+
+   const validateCharges = () => {
+      const errors = {};
+      const wholeNumber = /^\d+$/;
+      charges.forEach(charge => {
+         // amounts are whole rupees
+         if (!wholeNumber.test(String(charge.amount))) {
+            errors[charge.chargeType + '_amount'] = 'Enter a whole amount of 0 or more';
+         }
+      });
+      setChargeErr(errors);
+      return Object.keys(errors).length === 0;
+   }
+
+   const saveCharges = async () => {
+      if (chargesSaving || !validateCharges()) return;
+      setChargesSaving(true);
+      try {
+         const response = await addEditCorporateCharges({
+            corporateId: corporateId,
+            charges: charges.map(charge => ({
+               chargeType: charge.chargeType,
+               amount: Number(charge.amount)
+            }))
+         });
+         if (response?.status === 200) {
+            showSuccessToast('Corporate charges saved successfully');
+            await getCharges();
+         } else {
+            showErrorToast(response?.data?.message || 'Unable to save corporate charges');
+         }
+      } catch (error) {
+         console.error("Error saving corporate charges:", error);
+         showErrorToast('Unable to save corporate charges');
+      } finally {
+         setChargesSaving(false);
+      }
+   }
+
+   // the most recently set charge, for the "Last set by" line
+   const lastSetCharge = charges.filter(charge => !charge.isDefault && charge.assignedDate)
+      .sort((a, b) => moment(b.assignedDate).valueOf() - moment(a.assignedDate).valueOf())[0];
 
    const delinkUser = async (userId) => {
       try {
@@ -419,10 +521,123 @@ const AddNewCorporate = (props) => {
                      handlePerformAction={applyVisitorKyc}
                   />
                   : null}
+               {/* TODO invoice PDF / billing details - implement later
+               {isSuperAdmin ?
+                  <>
+                     <Row className="mt-3">
+                        <Col lg={2}></Col>
+                        <Col lg={10}>
+                           <Text text="Billing Details (printed on the tax invoice)" fontWeight="bold" style={{ fontSize: '14px' }} />
+                        </Col>
+                     </Row>
+                     <Row>
+                        <Col lg={2}></Col>
+                        <Col lg={6} style={{ paddingInlineEnd: '0%' }}>
+                           <TextField
+                              className="w-100 mt-2"
+                              label="Billing Name"
+                              placeholder="e.g. L&T Finance Limited"
+                              inputProps={{ maxLength: 200 }}
+                              value={corporateDetails.billingDetails?.billingName || ''}
+                              onChange={(e) => { updateBillingDetails({ billingName: e.target.value }) }}
+                           />
+                           <TextField
+                              className="w-100 mt-3"
+                              label="Billing Address"
+                              multiline
+                              maxRows={3}
+                              inputProps={{ maxLength: 500 }}
+                              value={corporateDetails.billingDetails?.billingAddress || ''}
+                              onChange={(e) => { updateBillingDetails({ billingAddress: e.target.value }) }}
+                           />
+                        </Col>
+                        <Col lg={4} style={{ paddingInlineEnd: '0%' }}>
+                           <TextField
+                              className="w-90 mt-2"
+                              label="GST Number"
+                              inputProps={{ maxLength: 15 }}
+                              error={Boolean(error.gstNumber)}
+                              helperText={error.gstNumber}
+                              value={corporateDetails.billingDetails?.gstNumber || ''}
+                              onChange={(e) => { updateBillingDetails({ gstNumber: e.target.value.toUpperCase() }) }}
+                           />
+                           <TextField
+                              className="w-90 mt-3"
+                              label="State"
+                              placeholder="e.g. Maharashtra"
+                              inputProps={{ maxLength: 50 }}
+                              value={corporateDetails.billingDetails?.billingState || ''}
+                              onChange={(e) => { updateBillingDetails({ billingState: e.target.value }) }}
+                           />
+                        </Col>
+                     </Row>
+                  </>
+                  : null}
+               */}
                {addNewCorpFlag ?
                   <Buttons className='mr-5 mt-2' name={corporateId !== null ? 'Save' : 'Add Coprorate'} style={{ float: 'right' }} onClick={() => { createNewCorporate() }} />
                   : null}
             </div>
+
+            {isSuperAdmin ?
+               <>
+                  <hr></hr>
+                  <Text
+                     text={"Corporate Charges"}
+                     fontWeight="bold"
+                     style={{ fontSize: "16px", marginLeft: "17px" }}
+                  />
+                  <Text
+                     text={"Posting: amount per month, prorated by the days the property is active in the month. Installation / Uninstallation: one-time amount per property."}
+                     style={{ fontSize: "12px", marginLeft: "17px", color: '#949494' }}
+                  />
+                  <div className="ml-3 mt-2 mb-3">
+                     {charges.map((charge, index) => (
+                        <Row key={charge.chargeType} className="mt-2 align-items-center">
+                           <Col lg={3}>
+                              <Text text={chargeLabels[charge.chargeType] || charge.chargeType} fontWeight="bold" style={{ fontSize: "14px" }} />
+                              {charge.isDefault ? <Chip label="Default" size="small" className="mt-1" /> : null}
+                           </Col>
+                           <Col lg={3}>
+                              <TextField
+                                 className="w-100"
+                                 label="Amount"
+                                 type="number"
+                                 inputProps={{ min: 0, step: 1 }}
+                                 InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
+                                 error={!!chargeErr[charge.chargeType + '_amount']}
+                                 helperText={chargeErr[charge.chargeType + '_amount']}
+                                 value={charge.amount}
+                                 disabled={corporateId === null}
+                                 onChange={(e) => { updateCharge(index, { amount: e.target.value }) }}
+                              />
+                           </Col>
+                        </Row>
+                     ))}
+                     <Row className="mt-3 align-items-center">
+                        <Col lg={8}>
+                           {lastSetCharge ?
+                              <Text
+                                 text={`Last set by ${lastSetCharge.assignedByName || '-'} on ${moment(lastSetCharge.assignedDate).format('DD MMM YYYY, hh:mm A')}`}
+                                 style={{ fontSize: "12px", color: '#949494' }}
+                              />
+                              : null}
+                        </Col>
+                        <Col lg={2}>
+                           <Buttons size='small' className='py-1' varient='primary'
+                              name={chargesSaving ? (
+                                 <>
+                                    <Spinner animation="border" size="sm" className="mr-2" />
+                                    Saving...
+                                 </>
+                              ) : 'Save Charges'}
+                              disabled={corporateId === null || charges.length === 0 || chargesSaving}
+                              onClick={() => { saveCharges(); }} />
+                        </Col>
+                     </Row>
+                  </div>
+               </>
+               : null}
 
             <hr></hr>
             <Text
