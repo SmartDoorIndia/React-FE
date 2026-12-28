@@ -12,11 +12,35 @@ import { connect } from "react-redux";
 import { formateDate, getLocalStorage, showErrorToast, showSuccessToast, showWarningToast } from "../../../../common/helpers/Utils";
 import { saveAs } from "file-saver";
 import Buttons from "../../../../shared/Buttons/Buttons";
-import { Checkbox, ListItemText, MenuItem, TextField } from "@mui/material";
+import { Autocomplete, Checkbox, createFilterOptions, ListItemText, MenuItem, TextField } from "@mui/material";
 import DropdownMultiselect from "react-multiselect-dropdown-bootstrap";
 import './corporateDetails.scss';
 import { validateDates, validateMISRequest } from "../../../../common/validations";
 import Loader, { FallBackLoader } from "../../../../common/helpers/Loader";
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"];
+// first year offered in the invoice month picker; older periods can still be typed in the date fields
+const INVOICE_FIRST_YEAR = 2020;
+// a month matches by name or number, so "mar", "3" and "03" all find March
+const filterMonthOptions = createFilterOptions({
+    stringify: (month) => {
+        const monthNumber = MONTH_NAMES.indexOf(month) + 1;
+        return `${month} ${monthNumber} ${String(monthNumber).padStart(2, "0")}`;
+    }
+});
+
+// the month that the start and end dates cover exactly (1st to last day), or null for any other range
+const getInvoiceMonth = (fromDate, toDate) => {
+    if (!fromDate || !toDate) return null;
+    const [fromYear, fromMonth, fromDay] = fromDate.split("-").map(Number);
+    const [toYear, toMonth, toDay] = toDate.split("-").map(Number);
+    if (fromYear !== toYear || fromMonth !== toMonth || fromDay !== 1
+        || toDay !== new Date(toYear, toMonth, 0).getDate()) {
+        return null;
+    }
+    return { year: fromYear, monthIndex: fromMonth - 1 };
+};
 
 const CorporateDetails = (props) => {
     const { getAllCityWithId, allCitiesWithId } = props;
@@ -143,11 +167,30 @@ const CorporateDetails = (props) => {
         return `${date.getFullYear()}-${month}-${day}`;
     };
 
+    // sets the start and end dates to the 1st and last day of one month (monthIndex 0 = January)
+    const selectInvoiceMonth = (year, monthIndex) => {
+        setInvoiceFromDate(toDateInput(new Date(year, monthIndex, 1)));
+        setInvoiceToDate(toDateInput(new Date(year, monthIndex + 1, 0)));
+        setInvoiceErrors({});
+    };
+
+    // month and year boxes follow the dates: filled when they cover one whole month, empty otherwise
+    const invoiceMonth = getInvoiceMonth(invoiceFromDate, invoiceToDate);
+    // for a custom range, picking only a month or only a year keeps the other part of the start date
+    const invoiceBaseDate = invoiceFromDate ? new Date(`${invoiceFromDate}T00:00:00`) : new Date();
+    const invoiceYearOptions = [];
+    for (let year = new Date().getFullYear(); year >= INVOICE_FIRST_YEAR; year--) {
+        invoiceYearOptions.push(String(year));
+    }
+    if (invoiceMonth && !invoiceYearOptions.includes(String(invoiceMonth.year))) {
+        invoiceYearOptions.push(String(invoiceMonth.year));
+        invoiceYearOptions.sort((a, b) => b - a);
+    }
+
     // the modal opens on the previous calendar month - the usual invoicing period
     const openInvoiceModal = () => {
         const today = new Date();
-        setInvoiceFromDate(toDateInput(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
-        setInvoiceToDate(toDateInput(new Date(today.getFullYear(), today.getMonth(), 0)));
+        selectInvoiceMonth(today.getFullYear(), today.getMonth() - 1);
         // setInvoiceDate(toDateInput(today)); // TODO invoice PDF / billing details - implement later
         setInvoiceTaxType("CGST_SGST");
         setInvoiceErrors({});
@@ -489,6 +532,48 @@ const CorporateDetails = (props) => {
                     ></Buttons>
                 </Modal.Header>
                 <Modal.Body>
+                    {/* quick month pick: type to filter ("mar", "03", "2025"), Enter to choose */}
+                    <div className="w-100 d-flex" style={{ justifyContent: "space-between" }}>
+                        <Autocomplete
+                            style={{ width: '45%' }}
+                            options={MONTH_NAMES}
+                            filterOptions={filterMonthOptions}
+                            value={invoiceMonth ? MONTH_NAMES[invoiceMonth.monthIndex] : null}
+                            onChange={(e, month) => {
+                                if (month) {
+                                    selectInvoiceMonth(invoiceMonth ? invoiceMonth.year : invoiceBaseDate.getFullYear(),
+                                        MONTH_NAMES.indexOf(month));
+                                }
+                            }}
+                            autoHighlight
+                            openOnFocus
+                            disableClearable
+                            renderInput={(params) => (
+                                <TextField {...params} className="textFieldInput mt-1" label="Invoice Month"
+                                    placeholder="Type, e.g. mar" InputLabelProps={{ shrink: true }} />
+                            )}
+                        />
+                        <Autocomplete
+                            style={{ width: '45%' }}
+                            options={invoiceYearOptions}
+                            value={invoiceMonth ? String(invoiceMonth.year) : null}
+                            onChange={(e, year) => {
+                                if (year) {
+                                    selectInvoiceMonth(Number(year),
+                                        invoiceMonth ? invoiceMonth.monthIndex : invoiceBaseDate.getMonth());
+                                }
+                            }}
+                            autoHighlight
+                            openOnFocus
+                            disableClearable
+                            renderInput={(params) => (
+                                <TextField {...params} className="textFieldInput mt-1" label="Year"
+                                    placeholder="Type, e.g. 25" InputLabelProps={{ shrink: true }} />
+                            )}
+                        />
+                    </div>
+                    <Text className="mt-1 mb-3" text="Type to filter, then press Enter. Sets the 1st to the last day of that month; change the dates below for any other period."
+                        style={{ fontSize: '12px', color: '#8E878A' }} />
                     <div className="w-100 d-flex" style={{ justifyContent: "space-between" }}>
                         <TextField
                             className="textFieldInput mt-1"
