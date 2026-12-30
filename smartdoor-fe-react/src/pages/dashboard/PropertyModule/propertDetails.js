@@ -1006,21 +1006,27 @@ const PropertyDetails = (props) => {
    };
 
    const handleSaveKeyDesc = () => {
-      if (!keyDescText.trim()) {
-         showErrorToast("Enter a key description");
+      const keyDescription = keyDescText.trim();
+      const isEdit = !!propertyData?.miscellaneousDetails?.keyDescription;
+      // the field is optional: nothing entered and nothing saved before means nothing to do
+      if (!keyDescription && !isEdit) {
+         setShowKeyDescModal(false);
          return;
       }
-      const isEdit = !!propertyData?.miscellaneousDetails?.keyDescription;
       setKeyDescSaving(true);
       addEditKeyDescription({
          propertyId: propertyData.smartdoorPropertyId || propertyId,
-         keyDescription: keyDescText.trim(),
+         keyDescription,
       })
          .then((response) => {
             setKeyDescSaving(false);
             if (response?.data?.status === 200) {
                showSuccessToast(
-                  isEdit ? "Key description updated successfully" : "Key description added successfully"
+                  !keyDescription
+                     ? "Key description removed successfully"
+                     : isEdit
+                     ? "Key description updated successfully"
+                     : "Key description added successfully"
                );
                setShowKeyDescModal(false);
                _getPropertyDetails();
